@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Round Duct Sizing{% endblock %}
+{% block content %}
+<header>
+  <span class="badge-tool">DARCY-WEISBACH + SWAMEE-JAIN</span>
+  <h1>Round Duct Sizing</h1>
+  <p>Solve duct diameter by Velocity Method or Equal Friction Method.</p>
+</header>
+
+{% if error %}<div class="error-banner">{{ error }}</div>{% endif %}
+
+<div class="panel">
+  <span class="panel-corner tl"></span><span class="panel-corner tr"></span>
+  <span class="panel-corner bl"></span><span class="panel-corner br"></span>
+  <h2>System Parameters</h2>
+  <form method="POST">
+    <div class="field-grid">
+      <div class="field">
+        <label>Airflow Rate (m³/hr)</label>
+        <input type="number" step="any" name="flow_m3hr" value="{{ form_values.flow_m3hr }}" placeholder="e.g. 2000" required>
+      </div>
+      <div class="field">
+        <label>Duct Material</label>
+        <select name="material">
+          {% for key, m in materials.items() %}
+          <option value="{{ key }}" {% if form_values.material == key %}selected{% endif %}>{{ m.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>Sizing Method</label>
+        <select name="method" id="method-select" onchange="toggleMethodFields()">
+          <option value="velocity" {% if form_values.method == 'velocity' %}selected{% endif %}>Velocity Method</option>
+          <option value="equal_friction" {% if form_values.method == 'equal_friction' %}selected{% endif %}>Equal Friction Method</option>
+        </select>
+      </div>
+      <div class="field" id="velocity-field">
+        <label>Target Velocity (m/s)</label>
+        <input type="number" step="any" name="target_velocity_ms" value="{{ form_values.target_velocity_ms }}" placeholder="e.g. 6">
+      </div>
+      <div class="field" id="friction-field" style="display:none;">
+        <label>Target Friction Rate (Pa/m)</label>
+        <input type="number" step="any" name="target_friction" value="{{ form_values.target_friction }}" placeholder="e.g. 1.0">
+      </div>
+    </div>
+    <button type="submit" class="btn">Calculate Duct Size</button>
+  </form>
+</div>
+
+{% if result %}
+<div class="panel">
+  <span class="panel-corner tl"></span><span class="panel-corner tr"></span>
+  <span class="panel-corner bl"></span><span class="panel-corner br"></span>
+  <div class="result-headline">
+    <div class="val">{{ result.recommended_diameter_mm }} mm</div>
+    <div class="val-label">Recommended Standard Duct Size</div>
+  </div>
+  <table class="breakdown">
+    <tr><td>Method</td><td>{{ result.method }}</td></tr>
+    <tr><td>Airflow rate</td><td>{{ result.flow_m3hr }} m³/hr</td></tr>
+    {% if result.target_velocity_ms %}<tr><td>Target velocity</td><td>{{ result.target_velocity_ms }} m/s</td></tr>{% endif %}
+    {% if result.target_friction_pa_per_m %}<tr><td>Target friction rate</td><td>{{ result.target_friction_pa_per_m }} Pa/m</td></tr>{% endif %}
+    <tr><td>Required diameter (exact)</td><td>{{ result.required_diameter_mm }} mm</td></tr>
+    <tr class="highlight"><td>Recommended (standard size)</td><td>{{ result.recommended_diameter_mm }} mm</td></tr>
+    <tr><td>Actual velocity at this size</td><td>{{ result.actual_velocity_ms }} m/s</td></tr>
+    <tr><td>Actual friction rate at this size</td><td>{{ result.actual_friction_pa_per_m }} Pa/m</td></tr>
+  </table>
+  <div class="velocity-note {% if 'Above' in result.velocity_note %}warn{% elif 'healthy' in result.velocity_note %}good{% endif %}">
+    Velocity check: {{ result.velocity_note }}
+  </div>
+</div>
+{% endif %}
+
+<div class="disclaimer">
+  <strong>Standard air properties assumed</strong> (density 1.2 kg/m³, viscosity at ~20°C, sea level) —
+  not adjusted for altitude/temperature. Material roughness values are typical industry reference figures;
+  verify against the manufacturer's data for the specific product used.
+</div>
+
+<script>
+function toggleMethodFields() {
+  const method = document.getElementById('method-select').value;
+  document.getElementById('velocity-field').style.display = method === 'velocity' ? 'block' : 'none';
+  document.getElementById('friction-field').style.display = method === 'equal_friction' ? 'block' : 'none';
+}
+toggleMethodFields();
+</script>
+{% endblock %}

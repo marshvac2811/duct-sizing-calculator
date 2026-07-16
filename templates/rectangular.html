@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Rectangular Equivalent{% endblock %}
+{% block content %}
+<header>
+  <span class="badge-tool">HUEBSCHER / ASHRAE FORMULA</span>
+  <h1>Rectangular Equivalent Diameter</h1>
+  <p>Convert a rectangular duct to its round-equivalent diameter for equal friction loss.</p>
+</header>
+
+{% if error %}<div class="error-banner">{{ error }}</div>{% endif %}
+
+<div class="panel">
+  <span class="panel-corner tl"></span><span class="panel-corner tr"></span>
+  <span class="panel-corner bl"></span><span class="panel-corner br"></span>
+  <h2>Duct Dimensions</h2>
+  <form method="POST">
+    <div class="field-grid">
+      <div class="field">
+        <label>Width (mm)</label>
+        <input type="number" step="any" name="width_mm" value="{{ form_values.width_mm }}" placeholder="e.g. 600" required>
+      </div>
+      <div class="field">
+        <label>Height (mm)</label>
+        <input type="number" step="any" name="height_mm" value="{{ form_values.height_mm }}" placeholder="e.g. 300" required>
+      </div>
+      <div class="field">
+        <label>Airflow Rate (m³/hr)</label>
+        <input type="number" step="any" name="flow_m3hr" value="{{ form_values.flow_m3hr }}" placeholder="e.g. 2000" required>
+      </div>
+    </div>
+    <button type="submit" class="btn">Calculate Equivalent Diameter</button>
+  </form>
+</div>
+
+{% if result %}
+<div class="panel">
+  <span class="panel-corner tl"></span><span class="panel-corner tr"></span>
+  <span class="panel-corner bl"></span><span class="panel-corner br"></span>
+  <div class="result-headline">
+    <div class="val">{{ result.equivalent_diameter_mm }} mm</div>
+    <div class="val-label">Round-Equivalent Diameter</div>
+  </div>
+  <table class="breakdown">
+    <tr><td>Rectangular dimensions</td><td>{{ result.width_mm }} × {{ result.height_mm }} mm</td></tr>
+    <tr><td>Actual velocity</td><td>{{ result.actual_velocity_ms }} m/s</td></tr>
+    <tr><td>Aspect ratio</td><td>{{ result.aspect_ratio }} : 1</td></tr>
+    <tr class="highlight"><td>Round-equivalent diameter</td><td>{{ result.equivalent_diameter_mm }} mm</td></tr>
+  </table>
+  <div class="velocity-note {% if 'exceeds' in result.aspect_note %}warn{% else %}good{% endif %}">
+    {{ result.aspect_note }}
+  </div>
+  <div class="velocity-note {% if 'Above' in result.velocity_note %}warn{% elif 'healthy' in result.velocity_note %}good{% endif %}" style="margin-top:8px;">
+    Velocity check: {{ result.velocity_note }}
+  </div>
+</div>
+{% endif %}
+
+<div class="disclaimer">
+  <strong>Huebscher formula (ASHRAE standard).</strong> Gives the round duct diameter with equivalent
+  friction loss per unit length to the rectangular duct — used for converting between duct shapes in
+  design, not an exact physical equivalence for all flow conditions.
+</div>
+{% endblock %}

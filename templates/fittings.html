@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Fittings & Pressure Loss{% endblock %}
+{% block content %}
+<header>
+  <span class="badge-tool">EQUIVALENT LENGTH METHOD</span>
+  <h1>Fittings &amp; Pressure Loss</h1>
+  <p>Total duct run pressure loss from straight length plus fittings equivalent length.</p>
+</header>
+
+{% if error %}<div class="error-banner">{{ error }}</div>{% endif %}
+
+<div class="panel">
+  <span class="panel-corner tl"></span><span class="panel-corner tr"></span>
+  <span class="panel-corner bl"></span><span class="panel-corner br"></span>
+  <h2>Duct Run Details</h2>
+  <form method="POST">
+    <div class="field-grid">
+      <div class="field">
+        <label>Duct Diameter (mm)</label>
+        <input type="number" step="any" name="diameter_mm" value="{{ form_values.diameter_mm }}" placeholder="e.g. 350" required>
+      </div>
+      <div class="field">
+        <label>Straight Length (m)</label>
+        <input type="number" step="any" name="straight_length_m" value="{{ form_values.straight_length_m }}" placeholder="e.g. 30" required>
+      </div>
+      <div class="field">
+        <label>Friction Rate (Pa/m)</label>
+        <input type="number" step="any" name="friction_pa_per_m" value="{{ form_values.friction_pa_per_m }}" placeholder="e.g. 1.0" required>
+        <div class="hint">From the Round Duct Sizing tab's result</div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:16px;">Fittings Count</h2>
+    <div class="field-grid">
+      {% for key, ft in fitting_types.items() %}
+      <div class="field">
+        <label>{{ ft.label }} (L/D = {{ ft.ld_ratio }})</label>
+        <input type="number" name="fitting_{{ key }}" value="{{ fitting_counts_form.get(key, '0') }}" placeholder="0">
+      </div>
+      {% endfor %}
+    </div>
+    <button type="submit" class="btn">Calculate Total Pressure Loss</button>
+  </form>
+</div>
+
+{% if result %}
+<div class="panel">
+  <span class="panel-corner tl"></span><span class="panel-corner tr"></span>
+  <span class="panel-corner bl"></span><span class="panel-corner br"></span>
+  <div class="result-headline">
+    <div class="val">{{ result.total_pressure_loss_pa }} Pa</div>
+    <div class="val-label">Total Pressure Loss ({{ result.total_pressure_loss_mmwg }} mmWG / {{ result.total_pressure_loss_inwg }} inWG)</div>
+  </div>
+
+  {% if result.fitting_breakdown %}
+  <table class="breakdown">
+    <tr><td colspan="2" style="font-weight:700; color:var(--navy);">Fittings Equivalent Length</td></tr>
+    {% for f in result.fitting_breakdown %}
+    <tr><td>{{ f.label }} × {{ f.count }}</td><td>{{ f.equivalent_length_m }} m</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  <table class="breakdown" style="margin-top:12px;">
+    <tr><td>Straight length</td><td>{{ result.straight_length_m }} m</td></tr>
+    <tr><td>Total fitting equivalent length</td><td>{{ result.total_fitting_eq_length_m }} m</td></tr>
+    <tr class="highlight"><td>Total equivalent length</td><td>{{ result.total_equivalent_length_m }} m</td></tr>
+    <tr class="highlight"><td>Total pressure loss</td><td>{{ result.total_pressure_loss_pa }} Pa</td></tr>
+  </table>
+</div>
+{% endif %}
+
+<div class="disclaimer">
+  <strong>Typical reference L/D ratios.</strong> Fitting equivalent-length ratios are commonly cited
+  industry reference values — verify against ASHRAE Fitting Loss Coefficient tables for the specific
+  fitting geometry used on your project.
+</div>
+{% endblock %}
